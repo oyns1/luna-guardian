@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#0b1024</color>
+    <color name="colorPrimaryDark">#070a20</color>
+    <color name="colorAccent">#e9c46a</color>
+    <color name="luna_bg">#0b1024</color>
+</resources>

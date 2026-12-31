@@ -1,0 +1,16 @@
+{
+  "appId": "com.lunaguardian.game",
+  "appName": "루나 가디언",
+  "webDir": "www",
+  "backgroundColor": "#0b1024",
+  "server": {
+    "url": "https://oyns1.github.io/luna-guardian/",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#0b1024",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "adjustMarginsForEdgeToEdge": "disable"
+  }
+}
