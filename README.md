@@ -5,6 +5,20 @@
 그대로 불러오는 **자동 업데이트 구조**(`capacitor.config.json` 의 `server.url`)로 동작합니다.
 게임을 수정해 `www/`(과 Pages 배포용 `docs/`)를 푸시하면 앱 내용이 즉시 최신으로 바뀝니다.
 
+## v1.3.0 — 실전 회원가입 · 로그인 · 클라우드 자동 저장 (Supabase)
+
+- 타이틀 화면이 **`[로그인] | [회원가입]` 2탭 인증 카드**로 바뀌었습니다. (하단 `게스트로 먼저 체험 →` 유지)
+- 게임 **아이디**(영문·숫자 4~16자)는 내부적으로 `<id>@lunaguardian.app` 이메일로 매핑되어
+  Supabase Auth(GoTrue REST)로 가입/로그인합니다. `sb_publishable_...` 키만 사용하며 **외부 CDN·SDK 없음**(`js/auth.js`, fetch 전용).
+- **자동 로그인**(기본 ON) — 세션은 `localStorage`에 보관되고 만료 전 `refresh_token`으로 자동 갱신됩니다.
+  20초마다 + 보스 처치 · 챕터 클리어 · 소환 · 합성 · 환생 · 화면 숨김 시 `player_saves`(jsonb)에 자동 저장,
+  `player_profiles`(nickname·level·chapter·stage·power)도 함께 갱신되어 향후 글로벌 랭킹에 사용됩니다.
+- 로그인 시 클라우드 저장과 기기 저장을 비교해 **진행이 유실되지 않도록** 병합합니다
+  (새 계정 + 기존 게스트 진행은 자동 이전, 게스트가 더 높으면 선택 모달).
+- 설정 모달: 현재 계정(`아이디 / 닉네임`), 클라우드 저장 상태(`방금 저장됨`·`저장 중…`·`오프라인`), `지금 클라우드 저장`, `로그아웃`.
+- DB 스키마 참고: **`supabase/schema.sql`** (`player_profiles`, `player_saves`, RLS, `player_rankings` 뷰).
+  실제 프로젝트에는 이미 테이블이 생성되어 있으며, SQL이 아직 없으면 앱은 로컬 저장으로 안전하게 폴백합니다.
+
 ## GitHub Pages (자동 업데이트 서버)
 
 - 배포 원본: **`docs/`** ( = `www/` 미러, `.nojekyll` 포함)

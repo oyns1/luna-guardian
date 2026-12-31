@@ -285,9 +285,18 @@
   ];
 
   /* ---------------- state ---------------- */
+  LG.VERSION = '1.3.0';
   LG.SAVE_KEY = 'luna_guardian_save_v1';
   LG.OFFLINE_MIN = 60;         // seconds
   LG.OFFLINE_CAP = 12 * 3600;  // seconds
+
+  /* 전투력(랭킹용) — 공격력·체력·예상 DPS를 하나의 정수로 */
+  LG.power = function () {
+    try {
+      var c = LG.calc();
+      return Math.max(1, Math.round(c.estDps * 6 + c.maxHp * 2 + c.atk * 4));
+    } catch (e) { return 0; }
+  };
 
   LG.defaultState = function () {
     var now = Date.now();
@@ -413,6 +422,7 @@
     if (!s) return;
     s.lastSavedAt = Date.now();
     try { localStorage.setItem(LG.SAVE_KEY, JSON.stringify(s)); } catch (e) { }
+    if (LG.Auth && LG.Auth.onLocalSave) { try { LG.Auth.onLocalSave(); } catch (e) { } }
   };
   LG.resetSave = function () {
     try { localStorage.removeItem(LG.SAVE_KEY); } catch (e) { }
@@ -768,6 +778,7 @@
     s.quests.daily.d_pulls += n;
     s.gachaLast.weapon = res;
     LG.save();
+    if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('gacha');
     return res;
   };
   LG.pullSkill = function (n) {
@@ -818,6 +829,7 @@
     s.quests.daily.d_pulls += n;
     s.gachaLast.skill = res;
     LG.save();
+    if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('gacha');
     return res;
   };
 

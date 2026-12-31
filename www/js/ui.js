@@ -544,6 +544,7 @@
         ui.selW = res.weapon.id;
         if (LG.SFX) LG.SFX.play('fuse');
         LG.save();
+        if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('merge');
         showFuseResult([res]);
       }
     });
@@ -561,6 +562,7 @@
         if (LG.SFX) LG.SFX.play('fuse');
         ui.selW = results[results.length - 1].weapon.id;
         LG.save();
+        if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('merge');
         showFuseResult(results);
       }
     });
@@ -801,6 +803,7 @@
         LG.Battle.start();
         LG.Battle.setPaused(false);
         LG.save();
+        if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('rebirth');
         U.buildSkillBar();
         renderAll();
         U.modal('<div class="m-title gold">환생 완료!</div>' +
@@ -1074,6 +1077,7 @@
     $('[data-ok]', m).addEventListener('click', function () {
       LG.addGold(r.gold); LG.addExp(r.exp); LG.addMoon(r.moon);
       LG.save();
+      if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('offline');
       if (LG.SFX) LG.SFX.play('reward');
       U.closeModal();
       U.toast('오프라인 보상 수령!', 'gold');
@@ -1125,20 +1129,58 @@
   /* =========================================================
      SETTINGS MODAL
      ========================================================= */
+  U.updateCloudUI = function () {
+    var A = LG.Auth;
+    if (!A) return;
+    var st = A.status(), txt = A.statusText();
+    var chip = document.getElementById('set-cloud-chip');
+    if (chip) { chip.textContent = txt; chip.dataset.st = st; }
+    var stEl = document.getElementById('set-cloud-status');
+    if (stEl) stEl.textContent = txt;
+    var tm = document.getElementById('set-cloud-time');
+    if (tm) tm.textContent = A.lastSavedText();
+    var tsCloud = document.getElementById('ts-cloud');
+    if (tsCloud) tsCloud.textContent = txt;
+  };
+
   U.showSettings = function () {
     var s = LG.state;
+    var A = LG.Auth;
+    var acc = (A && A.account) ? A.account() : null;
+    var cloudHtml;
+    if (acc) {
+      cloudHtml =
+        '<div class="acc-card">' +
+          '<div class="acc-ava"><img src="img/avatar.webp" alt=""></div>' +
+          '<div class="acc-info"><b class="acc-nick">' + esc(s.profile.name || acc.nickname) + '</b><span class="acc-id">@' + esc(acc.username) + ' · Lv.' + s.level + '</span></div>' +
+          '<span class="cloud-chip" id="set-cloud-chip" data-st="' + esc(A.status()) + '">' + esc(A.statusText()) + '</span>' +
+        '</div>' +
+        '<div class="acc-row"><span class="set-l">클라우드 저장 상태</span><b class="acc-status" id="set-cloud-status">' + esc(A.statusText()) + '</b></div>' +
+        '<div class="acc-row"><span class="set-l">마지막 클라우드 저장</span><span class="acc-time" id="set-cloud-time">' + esc(A.lastSavedText()) + '</span></div>' +
+        '<div class="set-btns"><button class="mbtn cloud" id="set-cloud-save">지금 클라우드 저장</button><button class="mbtn ghost" id="set-logout">로그아웃</button></div>';
+    } else {
+      cloudHtml =
+        '<div class="acc-card">' +
+          '<div class="acc-ava"><img src="img/avatar.webp" alt=""></div>' +
+          '<div class="acc-info"><b class="acc-nick">게스트</b><span class="acc-id">기기에만 저장 중</span></div>' +
+          '<span class="cloud-chip" data-st="guest">게스트</span>' +
+        '</div>' +
+        '<div class="set-note">게스트로 플레이 중이에요. 타이틀에서 로그인하면 이 진행을 계정에 이어서 <b>클라우드</b>에 저장할 수 있습니다.</div>' +
+        '<div class="set-btns"><button class="mbtn cloud" id="set-login-go">계정에 연결하기</button></div>';
+    }
     var m = U.modal(
       '<div class="m-head"><div class="m-title">설정</div><button class="mclose" data-close>' + ICO.close + '</button></div>' +
       '<div class="m-body">' +
+      cloudHtml +
       '<div class="set-row"><span class="set-l">닉네임</span><input id="set-nick" class="nick-in" type="text" maxlength="10" value="' + esc(s.profile.name) + '"></div>' +
       '<div class="set-row"><span class="set-l">효과음</span><button class="toggle ' + (s.settings.sfx ? 'on' : '') + '" id="set-sfx">' + (s.settings.sfx ? '켜짐' : '꺼짐') + '</button></div>' +
       '<div class="set-row"><span class="set-l">전투 속도 2×</span><button class="toggle ' + (s.settings.speed2 ? 'on' : '') + '" id="set-spd">' + (s.settings.speed2 ? '2×' : '1×') + '</button></div>' +
       '<div class="set-row"><span class="set-l">스킬 자동 발동</span><button class="toggle ' + (s.settings.auto ? 'on' : '') + '" id="set-auto">' + (s.settings.auto ? '켜짐' : '꺼짐') + '</button></div>' +
       '<div class="set-sec">저장 데이터</div>' +
-      '<div class="set-note">게스트 로그인 — 모든 진행은 이 기기에 자동 저장됩니다. 정식 출시 시 클라우드 로그인이 제공됩니다.</div>' +
+      '<div class="set-note">' + (acc ? '진행은 클라우드에 20초마다 자동 저장되고, 보스 처치·소환·합성·환생 같은 중요한 순간에도 바로 저장됩니다.' : '게스트 진행은 이 기기에만 자동 저장됩니다.') + '</div>' +
       '<textarea id="set-export" class="export" readonly>' + esc(JSON.stringify(s)) + '</textarea>' +
       '<div class="set-btns"><button class="mbtn soft" id="set-copy">내 저장 데이터 선택</button><button class="mbtn danger" id="set-reset">데이터 초기화</button></div>' +
-      '<div class="ver-line">루나 가디언 v1.1.0 · 저장 시각 ' + new Date(s.lastSavedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>' +
+      '<div class="ver-line">루나 가디언 v1.3.0 · 저장 시각 ' + new Date(s.lastSavedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</div>' +
       '</div>', { cls: 'settings-modal', dismiss: true });
     $('[data-close]', m).addEventListener('click', function () { U.closeModal(); });
     $('#set-sfx', m).addEventListener('click', function () {
@@ -1149,8 +1191,16 @@
     $('#set-spd', m).addEventListener('click', function () { s.settings.speed2 = !s.settings.speed2; syncSpeedUI(); U.showSettings(); });
     $('#set-auto', m).addEventListener('click', function () { s.settings.auto = !s.settings.auto; syncAutoUI(); U.showSettings(); });
     $('#set-nick', m).addEventListener('change', function (e) {
-      var v = e.target.value.trim().slice(0, 10) || '루나수호자';
-      s.profile.name = v; LG.save(); U.toast('닉네임이 저장되었습니다');
+      var v = e.target.value.trim();
+      if (A && A.isAuthed && A.isAuthed()) {
+        A.changeNickname(v).then(function (res) {
+          if (!res.ok) { U.toast(res.message || '닉네임을 바꾸지 못했어요', 'warn'); e.target.value = s.profile.name; return; }
+          s.profile.name = v; LG.save(); U.toast('닉네임이 저장되었습니다', 'gold'); U.showSettings();
+        });
+      } else {
+        var vv = v.slice(0, 10) || '루나수호자';
+        s.profile.name = vv; LG.save(); U.toast('닉네임이 저장되었습니다');
+      }
     });
     $('#set-copy', m).addEventListener('click', function () {
       var ta = $('#set-export', m);
@@ -1168,6 +1218,33 @@
           location.reload();
         }
       });
+    });
+    var cloudBtn = $('#set-cloud-save', m);
+    if (cloudBtn) cloudBtn.addEventListener('click', function () {
+      if (A.status() === 'saving' || cloudBtn.classList.contains('busy')) return;
+      cloudBtn.classList.add('busy');
+      U.toast('클라우드에 저장하는 중…');
+      A.saveNow('manual').then(function (ok) {
+        cloudBtn.classList.remove('busy');
+        if (ok) U.toast('클라우드에 저장되었습니다', 'gold');
+        else U.toast(A.status() === 'nosql' ? '클라우드 저장소가 아직 준비되지 않았어요' : '저장하지 못했어요 — 네트워크를 확인해 주세요', 'warn');
+        U.updateCloudUI();
+      });
+    });
+    var logoutBtn = $('#set-logout', m);
+    if (logoutBtn) logoutBtn.addEventListener('click', function () {
+      U.confirm({
+        title: '로그아웃할까요?',
+        body: '<div class="cf-note">이 기기의 저장 데이터가 지워집니다.<br>진행은 <b>클라우드 계정</b>에 안전하게 저장되어 있어요.</div>',
+        ok: '로그아웃', cancel: '취소', cls: 'danger-modal',
+        onCancel: function () { U.showSettings(); },
+        onOk: function () { A.signOut().then(function () { location.reload(); }); }
+      });
+    });
+    var loginGo = $('#set-login-go', m);
+    if (loginGo) loginGo.addEventListener('click', function () {
+      U.closeModal();
+      location.reload();
     });
   };
 
@@ -1286,26 +1363,10 @@
      TITLE SCREEN
      ========================================================= */
   U.initTitle = function (hadSave) {
-    var s = LG.state;
-    var input = $('#title-nick');
-    input.value = s.profile.name || '루나수호자';
-    var btn = $('#title-btn');
-    var lbl = $('#title-btn-lbl'), sub = $('#title-btn-sub');
-    if (hadSave) {
-      btn.dataset.mode = 'continue';
-      lbl.textContent = '이어하기';
-      sub.textContent = 'Lv.' + s.level + ' · ' + (s.profile.name || '루나수호자');
-    } else {
-      btn.dataset.mode = 'new';
-      lbl.textContent = '게임 시작';
-      sub.textContent = '(게스트)';
-    }
-    input.addEventListener('input', function () {
-      if (btn.dataset.mode === 'continue') sub.textContent = 'Lv.' + s.level + ' · ' + (input.value.trim() || '루나수호자');
-    });
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { input.blur(); btn.click(); } });
-    // floating particles on title
+    // v1.3.0 — 로그인/회원가입 + 저장된 세션 카드는 js/auth.js(LG.Auth)가 담당합니다.
+    if (LG.Auth && LG.Auth.initTitle) { LG.Auth.initTitle(hadSave); return; }
     var fx = $('#title-fx');
+    if (!fx) return;
     var html = '';
     for (var i = 0; i < 16; i++) {
       var x = Math.round(Math.random() * 100), y = Math.round(Math.random() * 100);

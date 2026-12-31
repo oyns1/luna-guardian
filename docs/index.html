@@ -109,7 +109,7 @@
   <div id="modal-root"></div>
   <div id="toast-root"></div>
 
-  <!-- ===================== TITLE / LOGIN ===================== -->
+  <!-- ===================== TITLE / AUTH ===================== -->
   <div id="title">
     <img class="t-bg" src="img/title-bg.webp" alt="" draggable="false">
     <div class="t-grad"></div>
@@ -123,26 +123,64 @@
     </div>
 
     <div class="t-card">
-      <div class="t-server"><i class="dot"></i>달빛 01 <span class="sep">·</span> <b>쾌적</b></div>
-      <label class="t-nick-label" for="title-nick">닉네임</label>
-      <div class="t-nick-wrap">
-        <input id="title-nick" type="text" maxlength="10" placeholder="루나수호자" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <span class="t-nick-hint">최대 10자</span>
+      <div class="t-top">
+        <div class="t-server"><i class="dot"></i>달빛 01 <span class="sep">·</span> <b>쾌적</b></div>
+        <div class="t-ver-chip">v1.3.0</div>
       </div>
-      <button id="title-btn" type="button">
-        <span id="title-btn-lbl">게임 시작</span>
-        <span id="title-btn-sub">(게스트)</span>
-      </button>
-      <div class="t-note">게스트 로그인 — 진행 데이터는 이 기기에 자동 저장됩니다.<br>정식 출시 시 클라우드 로그인이 제공됩니다.</div>
+
+      <!-- 로그인 / 회원가입 -->
+      <div class="t-auth" id="t-auth">
+        <div class="t-tabs" role="tablist">
+          <button class="t-tab active" data-ttab="login" type="button" role="tab">로그인</button>
+          <button class="t-tab" data-ttab="signup" type="button" role="tab">회원가입</button>
+        </div>
+
+        <div class="t-pane" id="t-pane-login">
+          <input id="li-id" class="t-in" type="text" maxlength="16" placeholder="아이디" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="아이디">
+          <input id="li-pw" class="t-in" type="password" maxlength="64" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호">
+          <div class="t-opt">
+            <label class="t-check"><input type="checkbox" id="li-auto" checked><span>자동 로그인</span></label>
+          </div>
+          <div class="t-msg" id="li-msg" role="alert"></div>
+          <button id="li-btn" class="t-cta" type="button"><span class="t-cta-lbl">로그인</span></button>
+          <button id="t-guest" class="t-link" type="button">게스트로 먼저 체험 →</button>
+        </div>
+
+        <div class="t-pane hide" id="t-pane-signup">
+          <input id="su-id" class="t-in" type="text" maxlength="16" placeholder="아이디 (영문·숫자 4~16자)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="아이디">
+          <input id="su-nick" class="t-in" type="text" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="off" spellcheck="false" aria-label="닉네임">
+          <div class="t-two">
+            <input id="su-pw" class="t-in" type="password" maxlength="64" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" aria-label="비밀번호">
+            <input id="su-pw2" class="t-in" type="password" maxlength="64" placeholder="비밀번호 확인" autocomplete="new-password" aria-label="비밀번호 확인">
+          </div>
+          <div class="t-msg" id="su-msg" role="alert"></div>
+          <button id="su-btn" class="t-cta" type="button"><span class="t-cta-lbl">계정 만들고 시작</span></button>
+        </div>
+      </div>
+
+      <!-- 저장된 세션 (자동 로그인) -->
+      <div class="t-session hide" id="t-session">
+        <div class="ts-card">
+          <div class="ts-ava"><img src="img/avatar.webp" alt=""><span class="ts-lv" id="ts-lv">Lv.1</span></div>
+          <div class="ts-info">
+            <b class="ts-nick" id="ts-nick">루나수호자</b>
+            <span class="ts-meta" id="ts-meta">Lv.1 · 챕터 1-1</span>
+            <span class="ts-id"><i id="ts-idname">@luna</i><i class="ts-sep">·</i><i class="ts-cloud" id="ts-cloud">방금 저장됨</i></span>
+          </div>
+        </div>
+        <button id="ts-start" class="t-cta" type="button"><span class="t-cta-lbl">게임 시작</span><span class="t-cta-sub">(이어하기)</span></button>
+        <button id="ts-logout" class="t-link dim" type="button">로그아웃</button>
+      </div>
     </div>
 
-    <div class="t-ver">v1.2.0</div>
+    <div class="t-ver">v1.3.0</div>
   </div>
 </div>
 
 <script src="js/data.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -518,6 +518,7 @@
       s.chapter = c + 1; s.wave = 1; s.bossReady = false; advanced = true;
     }
     LG.save();
+    if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('boss');
     B.clearField();
     B.waveState = 'delay'; B.waveDelay = 1.0;
     if (B.callbacks.onBossWin) B.callbacks.onBossWin({ gold: g, exp: x, moon: r.moon, first: first, advanced: advanced, chapter: c });
@@ -597,6 +598,7 @@
     if (success) s.dungeon.cleared[id] = (s.dungeon.cleared[id] || 0) + 1;
     s.counters.dungeons++; s.quests.daily.d_dungeons++;
     LG.save();
+    if (LG.Auth && LG.Auth.saveNow) LG.Auth.saveNow('dungeon');
     var out = { id: id, name: def.name, gold: g, exp: x, moon: r.moon, essence: r.essence, frac: frac, success: success };
     if (B.callbacks.onDungeonEnd) B.callbacks.onDungeonEnd(out);
     return out;

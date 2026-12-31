@@ -112,9 +112,13 @@
     entered = true;
     var s = LG.state;
     var elapsed = Date.now() - (s.lastSavedAt || Date.now());
-    var input = document.getElementById('title-nick');
-    var nick = (input.value || '').trim().slice(0, 10) || '루나수호자';
-    s.profile.name = nick;
+    var acc = (LG.Auth && LG.Auth.account) ? LG.Auth.account() : null;
+    if (acc) {
+      s.profile.name = s.profile.name || acc.nickname || '루나수호자';
+    } else if (!s.profile || !s.profile.name) {
+      s.profile = s.profile || {};
+      s.profile.name = '루나수호자';
+    }
 
     SFX.init(); SFX.play('summon');
 
@@ -204,22 +208,33 @@
     U.syncHudToggles();
     U.setTab(ui.tab);
 
-    // title
+    // title / auth (v1.3.0 — login·signup tabs + saved session card in js/auth.js)
+    LG.enterGame = enterGame;
+    if (LG.Auth && LG.Auth.init) LG.Auth.init();
     U.initTitle(hadSave);
-    document.getElementById('title-btn').addEventListener('click', enterGame);
-    document.getElementById('title-nick').addEventListener('pointerdown', function () { SFX.init(); });
     document.getElementById('title').addEventListener('pointerdown', function () { SFX.init(); }, { once: true });
 
     // ticker
     setInterval(U.tick, 120);
-    // auto save periodically
+    // auto save periodically (local every 8s → cloud every 20s debounced in LG.Auth)
     setInterval(function () { if (entered) LG.save(); }, 8000);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) LG.save();
-      else { LG.regenTickets(); U.tick(); }
+      if (document.hidden) {
+        LG.save();
+        if (LG.Auth && LG.Auth.flush) LG.Auth.flush('hide');
+      } else {
+        LG.regenTickets(); U.tick();
+        if (LG.Auth && LG.Auth.ready) LG.Auth.ready();
+      }
     });
-    window.addEventListener('pagehide', function () { if (entered) LG.save(); });
-    window.addEventListener('beforeunload', function () { if (entered) LG.save(); });
+    window.addEventListener('pagehide', function () {
+      if (entered) LG.save();
+      if (LG.Auth && LG.Auth.flush) LG.Auth.flush('pagehide');
+    });
+    window.addEventListener('beforeunload', function () {
+      if (entered) LG.save();
+      if (LG.Auth && LG.Auth.flush) LG.Auth.flush('pagehide');
+    });
 
     // wide layout marker
     try {
@@ -230,7 +245,8 @@
     // test / debug hook (lightweight)
     window.LG.debug = {
       grant: function (gold, moon) { if (gold) LG.state.gold += gold; if (moon) LG.state.moon += moon; U.refresh(); },
-      setStage: function (c, w) { LG.state.chapter = c; LG.state.wave = w; LG.Battle.beginStageWave(); U.refresh(); }
+      setStage: function (c, w) { LG.state.chapter = c; LG.state.wave = w; LG.Battle.beginStageWave(); U.refresh(); },
+      cloudSave: function () { return LG.Auth ? LG.Auth.saveNow('debug') : Promise.resolve(false); }
     };
   }
 
