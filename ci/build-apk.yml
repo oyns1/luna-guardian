@@ -1,0 +1,139 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Assemble 루나 가디언 v1.2.0 APK (릴리스 서명)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK (platform 35 / build-tools 35)
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0 platform-tools'
+
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Capacitor Android platform
+        run: npx cap add android
+
+      - name: Apply Luna Guardian Android customization
+        run: bash scripts/apply-android.sh
+
+      - name: Capacitor sync (copy web bundle into android/assets/public)
+        run: npx cap sync android
+
+      - name: Verify web bundle and native settings
+        run: |
+          set -e
+          test -f android/app/src/main/assets/public/index.html
+          test -f android/app/src/main/assets/public/js/main.js
+          test -f android/app/src/main/assets/public/app.css
+          test -f android/app/src/main/assets/public/img/avatar.webp
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          test -f android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
+          test -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f android/app/src/main/res/drawable-port-xxxhdpi/splash.png
+          grep -q 'screenOrientation="portrait"' android/app/src/main/AndroidManifest.xml
+          grep -q '루나 가디언' android/app/src/main/res/values/strings.xml
+          grep -q 'oyns1.github.io/luna-guardian' android/app/src/main/assets/capacitor.config.json
+          echo "bundle files: $(find android/app/src/main/assets/public -type f | wc -l)"
+          du -sh android/app/src/main/assets/public
+
+      - name: Restore release keystore from GitHub Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LUNA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LUNA_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/luna-release.jks"
+            echo "LUNA_KEYSTORE_PATH=$RUNNER_TEMP/luna-release.jks" >> "$GITHUB_ENV"
+            echo "LUNA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "릴리스 키스토어를 secret에서 복원했습니다."
+          else
+            echo "::warning::LUNA_KEYSTORE_BASE64 / LUNA_KEYSTORE_PASSWORD secret이 없어 임시 키로 서명합니다."
+          fi
+
+      - name: Assemble, zipalign & sign release APK (v1+v2+v3)
+        run: bash scripts/build-release.sh
+
+      - name: Inspect release APK contents
+        run: |
+          set -e
+          APK=""
+          for f in luna-guardian-v1.2.0-auto.apk luna-guardian-v1.2.0-auto-unsigned.apk; do
+            if [ -f "$f" ]; then APK="$f"; fi
+          done
+          test -n "$APK"
+          echo "APK=$APK"
+          ls -lh "$APK"
+          echo "--- web assets inside APK ---"
+          unzip -l "$APK" | grep -E "assets/public/(index\.html|app\.css|js/|img/|fonts/)" | head -40
+          echo "--- manifest flags ---"
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E "^(package|minSdkVersion|targetSdkVersion|application: |application-debuggable|launchable-activity)" || true
+          if "${ANDROID_HOME}/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -q "application-debuggable"; then
+            echo "ERROR: release APK must not be debuggable" >&2; exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-guardian-v1.2.0-auto-apk
+          path: |
+            luna-guardian-v1.2.0-auto.apk
+            luna-guardian-v1.2.0-auto-unsigned.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Publish GitHub Release (v1.2.0, signed builds only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TAG="v1.2.0"
+          APK="luna-guardian-v1.2.0-auto.apk"
+          if [ ! -f "$APK" ]; then
+            echo "::notice::서명된 APK가 없어(키 secret 미설정) Release 게시를 건너뜁니다. unsigned 아티팩트를 서명해 게시해야 합니다."
+            exit 0
+          fi
+          NOTES="루나 가디언 v1.2.0 — 자동 업데이트 에디션
+
+- GitHub Pages(https://oyns1.github.io/luna-guardian/)에서 최신 게임을 바로 불러옵니다. (업데이트는 Pages 배포만으로 자동 반영)
+- 최초 오프라인용 번들(www)도 앱 안에 포함
+- 릴리스 서명(v1+v2+v3), zipalign -p 4, debuggable=false
+- 세로 고정, 남색 미드나이트(#0b1024) 테마, 여우귀 루나 앱 아이콘"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" -R "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "루나 가디언 v1.2.0 (자동 업데이트 에디션)" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$APK" -R "$GITHUB_REPOSITORY" \
+              --title "루나 가디언 v1.2.0 (자동 업데이트 에디션)" \
+              --notes "$NOTES"
+          fi

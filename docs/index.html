@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070a20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>루나 가디언</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== BATTLE STAGE ===================== -->
+  <section id="stage" data-theme="ch1">
+    <img id="bg" src="img/bg-field.webp" alt="" draggable="false">
+    <div id="tint" data-theme="ch1"></div>
+    <canvas id="fx"></canvas>
+    <div id="vignette"></div>
+
+    <header id="hud">
+      <div class="player-card">
+        <div class="avatar"><img src="img/avatar.webp" alt=""><span class="lvb" id="hud-lv">Lv.1</span></div>
+        <div class="pinfo">
+          <div class="pname">루나</div>
+          <div class="stage-line"><span class="chap" id="hud-chap">CHAPTER 1</span><span class="dot">·</span><span class="cn" id="hud-chapname">달빛 유적</span><b id="hud-wave">1/100</b></div>
+          <div class="stagebar"><i id="hud-stagebar"></i></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="currs">
+          <div class="curr"><span class="cico" id="hud-gold-ico"></span><span class="cval" id="hud-gold">1,000</span></div>
+          <div class="curr"><span class="cico" id="hud-moon-ico"></span><span class="cval" id="hud-moon">500</span></div>
+        </div>
+        <div class="toggles">
+          <button class="tbtn" id="btn-sfx" aria-label="효과음"></button>
+          <button class="tbtn gold" id="btn-speed">2×</button>
+          <button class="tbtn green" id="btn-auto"><span class="on-dot"></span>자동</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="bossbar" class="hide">
+      <div class="bb-top"><span class="bb-ico">★</span><span id="bossbar-name">그림자 군주</span><span class="bb-time" id="bossbar-time">60초</span></div>
+      <div class="bb-bar"><i id="bossbar-fill"></i><span id="bossbar-hp">0 / 0</span></div>
+      <div class="bb-break" id="bossbar-break">
+        <div class="bb-break-top"><span class="bb-brk-lbl">BREAK</span><span id="bossbar-break-pct">0%</span></div>
+        <div class="bb-break-bar"><i id="bossbar-break-fill"></i></div>
+      </div>
+    </div>
+
+    <div id="dungeonbar" class="hide">
+      <span class="db-tag">던전</span><span id="dungeonbar-name">골드 광산</span><span id="dungeonbar-wave"></span><span id="dungeonbar-time"></span>
+      <button id="dungeon-quit">포기</button>
+    </div>
+
+    <div id="skill-toast"></div>
+    <div id="revive" class="hide"><span>기절...</span> 부활까지 <b id="revive-num">3</b></div>
+
+    <div id="ctrl">
+      <button id="boss-btn" class="locked">
+        <span class="bi">★</span><span class="bt">보스 도전</span><span class="bl" id="boss-name"></span><span class="enter" id="boss-enter"></span>
+      </button>
+      <div class="bars">
+        <div class="bar hp"><i id="hp-fill"></i><span class="bl">HP</span><span class="bv" id="hp-text"></span></div>
+        <div class="bar xp"><i id="xp-fill"></i><span class="bl">EXP</span><span class="bv" id="xp-text"></span></div>
+      </div>
+      <div id="skills"></div>
+    </div>
+  </section>
+
+  <!-- ===================== STATS SHEET ===================== -->
+  <section id="sheet">
+    <div class="sheet-head">
+      <div class="subtabs">
+        <button class="stab active" data-sub="stat">능력치 강화</button>
+        <button class="stab" data-sub="bless">달의 축복</button>
+      </div>
+      <div class="head-right">
+        <div class="goldchip"><span class="cico" id="sheet-gold-ico"></span>보유 골드 <b id="sheet-gold">1,000</b></div>
+        <button id="btn-settings" class="gearbtn" aria-label="설정"></button>
+      </div>
+    </div>
+    <div id="sheet-body">
+      <div id="sheet-stat">
+        <div class="buymode">
+          <span>일괄 구매</span>
+          <div class="seg" id="buymode">
+            <button data-n="1" class="on">×1</button>
+            <button data-n="10">×10</button>
+            <button data-n="max">MAX</button>
+          </div>
+        </div>
+        <div id="stat-rows"></div>
+      </div>
+      <div id="sheet-bless" class="hide"></div>
+    </div>
+  </section>
+
+  <!-- ===================== PAGES ===================== -->
+  <div id="page-weapons" class="page"></div>
+  <div id="page-skills" class="page"></div>
+  <div id="page-dungeon" class="page"></div>
+  <div id="page-gacha" class="page"></div>
+
+  <!-- ===================== NAV ===================== -->
+  <nav id="nav"></nav>
+
+  <div id="modal-root"></div>
+  <div id="toast-root"></div>
+
+  <!-- ===================== TITLE / LOGIN ===================== -->
+  <div id="title">
+    <img class="t-bg" src="img/title-bg.webp" alt="" draggable="false">
+    <div class="t-grad"></div>
+    <div class="t-fx" id="title-fx"></div>
+
+    <div class="t-logo">
+      <div class="t-moon"></div>
+      <div class="t-eyebrow">달빛 아래, 소녀의 모험이 시작된다</div>
+      <h1 class="t-title">루나 가디언</h1>
+      <div class="t-en">LUNA GUARDIAN</div>
+    </div>
+
+    <div class="t-card">
+      <div class="t-server"><i class="dot"></i>달빛 01 <span class="sep">·</span> <b>쾌적</b></div>
+      <label class="t-nick-label" for="title-nick">닉네임</label>
+      <div class="t-nick-wrap">
+        <input id="title-nick" type="text" maxlength="10" placeholder="루나수호자" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <span class="t-nick-hint">최대 10자</span>
+      </div>
+      <button id="title-btn" type="button">
+        <span id="title-btn-lbl">게임 시작</span>
+        <span id="title-btn-sub">(게스트)</span>
+      </button>
+      <div class="t-note">게스트 로그인 — 진행 데이터는 이 기기에 자동 저장됩니다.<br>정식 출시 시 클라우드 로그인이 제공됩니다.</div>
+    </div>
+
+    <div class="t-ver">v1.2.0</div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
